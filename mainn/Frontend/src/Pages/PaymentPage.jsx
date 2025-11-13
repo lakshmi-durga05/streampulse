@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 
 
 export default function PaymentPage(props) {
-  const [paymentMethod, setPaymentMethod] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('cash');
   const [rating, setRating] = useState(0);
   const {state}=useLocation()
   const nav=useNavigate()
@@ -34,6 +34,7 @@ export default function PaymentPage(props) {
         }
       );
         if(response.status===200){
+          alert('Payment successful');
           nav('/home')
         }
     } catch (error) {
@@ -106,8 +107,8 @@ export default function PaymentPage(props) {
                 <input
                   type="radio"
                   name="payment-method"
-                  value="mobile"
-                  checked={paymentMethod === 'Online'}
+                  value="online"
+                  checked={paymentMethod === 'online'}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
                 />

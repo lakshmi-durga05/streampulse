@@ -2,6 +2,7 @@ import { asyncHandler } from "../utils/Asynchandler.js"
 import { RideModel } from "../models/ride-schema.js"
 import { getSuggestion } from "../utils/MapServices.js"
 import axios from 'axios'
+import { getCache, setCache } from '../utils/redis.js'
 
 // naive in-memory cache for geocoding results to reduce calls
 const geoCache = new Map()
@@ -20,6 +21,10 @@ export const getHotspots = asyncHandler(async (req,res)=>{
   const lat = Number(latStr)
   const lng = Number(lngStr)
   const limit = Math.min(10, Math.max(1, Number(limitStr)||5))
+
+  const cacheKey = `hotspots:${lat||'x'}:${lng||'x'}:${limit}`
+  const cached = await getCache(cacheKey)
+  if (cached) return res.status(200).json(cached)
 
   // fetch recent rides (last 24h or last 200)
   const since = new Date(Date.now()-24*60*60*1000)
@@ -61,7 +66,9 @@ export const getHotspots = asyncHandler(async (req,res)=>{
   }
  
   results.sort((a,b)=> (b.score - a.score))
-  return res.status(200).json({ hotspots: results.slice(0, limit) })
+  const payload = { hotspots: results.slice(0, limit) }
+  await setCache(cacheKey, payload, 60)
+  return res.status(200).json(payload)
 })
 
 // Build time series (5-min buckets) of pickups matching a label in the last N hours
@@ -86,6 +93,10 @@ export const getForecast = asyncHandler(async (req,res)=>{
   const lat = Number(latStr), lng = Number(lngStr)
   const limit = Math.min(5, Math.max(1, Number(limitStr)||3))
   const horizonMin = Math.min(60, Math.max(5, Number(hzStr)||30))
+
+  const cacheKey = `forecast:${lat||'x'}:${lng||'x'}:${limit}:${horizonMin}`
+  const cached = await getCache(cacheKey)
+  if (cached) return res.status(200).json(cached)
 
   // Reuse hotspots as targets to forecast
   const hsResp = await getHotspots({ query: { lat, lng, limit } }, { status: ()=>({ json: (v)=>v }) })
@@ -115,5 +126,7 @@ export const getForecast = asyncHandler(async (req,res)=>{
     }
     results.push({ ...h, forecast, source, bucketMinutes: 5 })
   }
-  return res.status(200).json({ forecasts: results })
+  const payload = { forecasts: results }
+  await setCache(cacheKey, payload, 60)
+  return res.status(200).json(payload)
 })

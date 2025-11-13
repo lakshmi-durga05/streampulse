@@ -11,6 +11,7 @@ import maproutes from './src/routes/maps-routes.js'
 import rideRoute from './src/routes/ride-routes.js' 
 import insightsRoute from './src/routes/insights-routes.js'
 import mlRoutes from './src/routes/ml-routes.js'
+import anomalyRoutes from './src/routes/anomaly-routes.js'
 import client from 'prom-client'
 import axios from 'axios'
 
@@ -82,6 +83,7 @@ app.use('/maps',maproutes)
 app.use('/ride',rideRoute)
 app.use('/insights',insightsRoute)
 app.use('/ml', mlRoutes)
+app.use('/anomaly', anomalyRoutes)
 
 // Periodically check ML services and update Prometheus gauges (additive; no route behavior changes)
 const CHECK_MS = 15000
@@ -89,6 +91,7 @@ async function checkMLServices(){
   const checks = [
     { name: 'forecast', url: process.env.ML_FORECAST_URL || 'http://localhost:8000/forecast' },
     { name: 'accept', url: process.env.PREDICT_URL || 'http://localhost:8002/predict' },
+    { name: 'anomaly', url: process.env.ANOMALY_URL || 'http://localhost:8003/health' },
   ]
   await Promise.all(checks.map(async (c)=>{
     try{
